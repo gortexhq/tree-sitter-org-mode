@@ -4,6 +4,10 @@ Vendored fork of [zac-garby/tree-sitter-org-mode](https://github.com/zac-garby/t
 (MIT) — a tree-sitter parser for [Org](https://orgmode.org/worg/org-syntax.html)
 documents — packaged for Go and consumed by Gortex.
 
+Upstream commit: `4175f8c8d0ee3d684d00d083fc1bafdea7cb0239` (2025-11-11).
+Upstream has no licence file; its `package.json`, `Cargo.toml` and
+`tree-sitter.json` say MIT, and `LICENSE` here states that.
+
 The grammar source (`grammar.js`, `node-types.json`, `grammar.json`) and the
 non-Go bindings are intentionally omitted. Only the artefacts needed at build
 and run time are kept:
