@@ -828,7 +828,11 @@ void tree_sitter_orgmode_external_scanner_deserialize(
 
     PRINT("DESERIALIZING: %d bytes: '%s'\n", length, buffer);
 
-    #define ARRAY(name, _) array_init(&s->name);
+    // Empty the stacks and keep their memory. The block names are owned here.
+    for (unsigned i = 0; i < s->block_name_stack.size; i++) {
+        ts_free((void*) s->block_name_stack.contents[i]);
+    }
+    #define ARRAY(name, _) array_clear(&s->name);
     ARRAYS
     #undef ARRAY
 
