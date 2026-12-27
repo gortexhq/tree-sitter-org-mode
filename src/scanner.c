@@ -354,7 +354,8 @@ static bool scan_markup_start(Scanner *s, TSLexer *lexer, const bool *valid_symb
                 }
             }
 
-            if (markup_no_follow[type][lexer->lookahead]) {
+            // The table covers single bytes; any larger code point may follow.
+            if (lexer->lookahead >= 0 && lexer->lookahead < 255 && markup_no_follow[type][lexer->lookahead]) {
                 LOG("failed to scan '%c' markup start. lookahead '%c' cannot follow", ch, lexer->lookahead);
                 *fail = ch;
             } else {
