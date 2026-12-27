@@ -31,6 +31,14 @@ lang := tree_sitter.NewLanguage(tsorg.Language())
 The grammar's tree-sitter symbol is `tree_sitter_orgmode` (no underscore in
 "orgmode"), matching upstream.
 
+## Changes on top of upstream
+
+`src/scanner.c` differs from upstream in two places. Carry them over when you
+update, or drop them once upstream has its own fix.
+
+- Names and the serialized state stay inside their buffers.
+- Restoring the state reuses the stacks instead of allocating new ones.
+
 ## Updating
 
 To pull a newer upstream snapshot:
@@ -38,7 +46,7 @@ To pull a newer upstream snapshot:
 ```sh
 git clone --depth 1 https://github.com/zac-garby/tree-sitter-org-mode /tmp/upstream
 cp /tmp/upstream/src/parser.c   src/
-cp /tmp/upstream/src/scanner.c  src/
+cp /tmp/upstream/src/scanner.c  src/   # then apply our changes again
 cp /tmp/upstream/src/tree_sitter/*.h src/tree_sitter/
 ```
 
