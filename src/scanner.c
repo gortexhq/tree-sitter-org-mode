@@ -186,8 +186,9 @@ static const char *scan_while(TSLexer *lexer, bool (*pred)(char)) {
     char *name = ts_malloc(sizeof(char) * NAME_MAX_LEN);
     unsigned n;
 
-    for (n = 0; pred(lexer->lookahead) && !lexer->eof(lexer); n++) {
-        name[n] = lexer->lookahead;
+    // A longer name is read to its end and kept up to NAME_MAX_LEN - 1.
+    for (n = 0; pred(lexer->lookahead) && !lexer->eof(lexer); ) {
+        if (n < NAME_MAX_LEN - 1) name[n++] = lexer->lookahead;
         lexer->advance(lexer, false);
     }
 
@@ -762,6 +763,9 @@ void tree_sitter_orgmode_external_scanner_destroy(void *payload) {
     ts_free(s);
 }
 
+// A stack holds at most 255 entries in the buffer, and the whole state at most
+// TREE_SITTER_SERIALIZATION_BUFFER_SIZE bytes. Entries that do not fit are left
+// out.
 unsigned tree_sitter_orgmode_external_scanner_serialize(
     void *payload,
     char *buffer
@@ -771,21 +775,37 @@ unsigned tree_sitter_orgmode_external_scanner_serialize(
 
     PRINT("SERIALIZING... size=%d\n", s->block_name_stack.size);
 
-    #define ARRAY(name, type) \
-    buffer[n++] = s->name.size; \
-    for (unsigned i = 0; i < s->name.size; i++) { \
-        buffer[n++] = s->name.contents[i]; \
+    // Stacks still to be written. Each needs one byte for its size.
+    unsigned pending = 0;
+    #define ARRAY(name, _) pending++;
+    ARRAYS
+    #undef ARRAY
+
+    #define ARRAY(name, type) { \
+        pending--; \
+        unsigned room = TREE_SITTER_SERIALIZATION_BUFFER_SIZE - n - 1 - pending; \
+        unsigned count = s->name.size < 255 ? s->name.size : 255; \
+        if (count > room) count = room; \
+        buffer[n++] = count; \
+        for (unsigned i = 0; i < count; i++) { \
+            buffer[n++] = s->name.contents[i]; \
+        } \
     }
 
     #undef ARRAY_STR
-    #define ARRAY_STR(name) \
-    buffer[n++] = s->name.size; \
-    for (unsigned i = 0; i < s->name.size; i++) { \
-        const char* val = s->name.contents[i]; \
-        unsigned len = strlen(val); \
-        strncpy(buffer + n, val, len); \
-        buffer[n + len] = '\0'; \
-        n += len + 1; \
+    #define ARRAY_STR(name) { \
+        pending--; \
+        unsigned at = n++; \
+        unsigned count = 0; \
+        while (count < s->name.size && count < 255) { \
+            const char* val = s->name.contents[count]; \
+            unsigned len = strlen(val); \
+            if (n + len + 1 + pending > TREE_SITTER_SERIALIZATION_BUFFER_SIZE) break; \
+            memcpy(buffer + n, val, len + 1); \
+            n += len + 1; \
+            count++; \
+        } \
+        buffer[at] = count; \
     }
 
     ARRAYS
