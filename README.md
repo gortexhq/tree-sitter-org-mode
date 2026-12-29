@@ -33,12 +33,13 @@ The grammar's tree-sitter symbol is `tree_sitter_orgmode` (no underscore in
 
 ## Changes on top of upstream
 
-`src/scanner.c` differs from upstream in three places. Carry them over when you
+`src/scanner.c` differs from upstream in four places. Carry them over when you
 update, or drop them once upstream has its own fix.
 
 - Names and the serialized state stay inside their buffers.
 - A code point past the markup table is not looked up in it.
 - Restoring the state reuses the stacks instead of allocating new ones.
+- Skipping characters stops at the end of the file.
 
 ## Updating
 
